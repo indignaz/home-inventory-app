@@ -7,26 +7,42 @@ export const EMOJIS = [
   '💨', '🩹', '🪒', '🧴', '🧺', '🧹', '🧯', '🔦', '🔧', '🪛', '🧰', '🪜',
   '🪚', '🖌️', '⛺', '🚲', '🛴', '🛼', '🏋️', '🧘', '⚽', '🎿', '🚗', '🚁',
   '💻', '🖥️', '🖨️', '💡', '📱', '🔌', '💾', '🛂', '📄', '🎄', '🤖', '🦶',
+  // Guessed from names since December 2026; listed so they can be picked too.
+  '🫖', '🕶️', '👓', '🧩', '🧢', '🪥', '🛋️', '🪑',
 ];
 
+// Checked in order; the first match wins. \b keeps short words from matching
+// inside longer ones (no pot in "spotlight", no tin in "painting"), and a more
+// specific rule comes before a general one (sunglasses before glass).
 const ITEM_RULES = [
-  [/knife|knives/, '🔪'], [/fork|spoon|cutlery/, '🍴'], [/coffee|espresso|moka/, '☕'],
-  [/toast|bread/, '🍞'], [/cooker|pot|pan\b/, '🍲'], [/blender|juicer|shaker/, '🥤'],
-  [/fondue/, '🫕'], [/waffle/, '🧇'], [/ice cream/, '🍦'], [/wine|glass/, '🍷'], [/thermos|flask|bottle/, '🧉'],
-  [/fryer/, '🍟'], [/garlic/, '🧄'], [/can opener|tin/, '🥫'],
-  [/\btv\b|television/, '📺'], [/console|playstation|xbox|switch|game/, '🎮'], [/dvd|blu-?ray|cd\b/, '📀'],
-  [/camera/, '📷'], [/book|album/, '📚'], [/speaker/, '🔊'], [/headphone|earbud/, '🎧'], [/guitar/, '🎸'],
-  [/coat|jacket/, '🧥'], [/suit\b|shirt|tie\b/, '👔'], [/boot/, '🥾'], [/shoe|sneaker/, '👟'],
+  [/knife|knives/, '🔪'], [/fork|spoon|cutlery|masher|whisk|ladle|spatula|grater|peeler/, '🍴'],
+  [/coffee(?! table)|espresso|moka|\bmugs?\b|\bcups?\b/, '☕'], [/kettle(?!bell)|teapot/, '🫖'],
+  [/toast|bread/, '🍞'], [/flower ?pots?|plant|\bvases?\b/, '🪴'],
+  [/cooker|\bpots?\b|\bpans?\b|saucepan|\bwoks?\b|casserole|skillet/, '🍲'], [/blender|juicer|shaker/, '🥤'],
+  [/fondue/, '🫕'], [/waffle/, '🧇'], [/ice cream/, '🍦'],
+  [/sunglasses/, '🕶️'], [/wine|champagne|drinking glass|\bglass\b|tumbler/, '🍷'], [/\bglasses\b|spectacles/, '👓'],
+  [/thermos|flask|bottle/, '🧉'],
+  [/fryer/, '🍟'], [/garlic/, '🧄'], [/can opener|\btins?\b/, '🥫'],
+  [/\btv\b|television/, '📺'], [/board ?games?|\bdice\b|\bchess\b|playing cards/, '🎲'], [/puzzle/, '🧩'],
+  [/console|playstation|xbox|nintendo|video ?games?/, '🎮'], [/\bgames?\b/, '🎲'], [/dvd|blu-?ray|\bcds?\b/, '📀'],
+  [/camera/, '📷'], [/laptop|notebook|macbook/, '💻'], [/book|album/, '📚'], [/speaker/, '🔊'], [/headphone|earbud/, '🎧'],
+  [/guitar/, '🎸'], [/painting|picture|poster|\bframes?\b/, '🖼️'], [/candle/, '🕯️'],
+  [/\bhats?\b|\bcaps?\b|beanie/, '🧢'],
+  [/coat|jacket/, '🧥'], [/suit\b|shirt|\bties?\b/, '👔'], [/boot/, '🥾'], [/shoe|sneaker/, '👟'],
   [/sewing|thread/, '🧵'], [/suitcase|luggage/, '🧳'], [/backpack|bag\b/, '🎒'], [/umbrella/, '☂️'],
   [/duvet|blanket|pillow|sleeping/, '🛏️'], [/dryer/, '💨'], [/first.?aid|plaster|medicine/, '🩹'],
-  [/razor|shaver/, '🪒'], [/vacuum|broom|mop/, '🧹'], [/extinguisher/, '🧯'], [/torch|flashlight/, '🔦'],
+  [/razor|shaver/, '🪒'], [/toothbrush/, '🪥'], [/lotion|cream|shampoo|\bsoap|sunscreen|perfume/, '🧴'],
+  [/basket/, '🧺'], [/robot/, '🤖'],
+  [/vacuum|broom|\bmops?\b|dustpan/, '🧹'], [/extinguisher/, '🧯'], [/torch|flashlight/, '🔦'],
   [/drill|screwdriver/, '🪛'], [/toolbox|tools/, '🧰'], [/ladder/, '🪜'], [/saw\b|jigsaw/, '🪚'],
-  [/paint|roller|brush/, '🖌️'], [/tent|camping/, '⛺'], [/bike|bicycle/, '🚲'], [/scooter/, '🛴'],
-  [/skate/, '🛼'], [/dumbbell|weights|kettlebell/, '🏋️'], [/yoga|mat\b/, '🧘'], [/ball\b/, '⚽'], [/ski/, '🎿'],
-  [/car\b|jack\b/, '🚗'], [/drone/, '🚁'], [/laptop|notebook|macbook/, '💻'], [/monitor|screen/, '🖥️'],
-  [/printer/, '🖨️'], [/lamp|light/, '💡'], [/phone/, '📱'], [/cable|charger|adapter/, '🔌'],
-  [/drive|disk|usb/, '💾'], [/passport|document/, '🛂'], [/christmas|xmas/, '🎄'], [/robot/, '🤖'],
-  [/iron\b/, '♨️'], [/pump|wrench/, '🔧'], [/foot/, '🦶'], [/watch/, '⌚'], [/toy|teddy/, '🧸'], [/plant/, '🪴'],
+  [/skate/, '🛼'], [/paint|roller|brush/, '🖌️'], [/\btents?\b|camping/, '⛺'], [/pump|wrench/, '🔧'],
+  [/bike|bicycle/, '🚲'], [/scooter/, '🛴'],
+  [/dumbbell|weights|kettlebell/, '🏋️'], [/yoga|exercise mat|gym mat/, '🧘'], [/ball\b/, '⚽'], [/\bskis?\b|skiing|snowboard/, '🎿'],
+  [/\bcars?\b|\bjack\b/, '🚗'], [/drone/, '🚁'], [/monitor|\bscreen/, '🖥️'],
+  [/printer/, '🖨️'], [/\blamp|\blights?\b|light ?bulb|spotlight|lantern/, '💡'], [/phone/, '📱'], [/cable|charger|adapter/, '🔌'],
+  [/drive|disk|usb/, '💾'], [/passport|document/, '🛂'], [/christmas|xmas/, '🎄'],
+  [/\biron\b/, '♨️'], [/foot/, '🦶'], [/watch/, '⌚'], [/\brings?\b|earring|necklace|bracelet|jewel/, '💍'],
+  [/toy|teddy/, '🧸'], [/sofa|couch/, '🛋️'], [/chair|stool|\btables?\b|\bdesk\b/, '🪑'],
 ];
 
 const ROOM_RULES = [
