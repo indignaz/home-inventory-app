@@ -33,7 +33,7 @@ export const WASTER_STREAK = 3;
 export const freqLabel = (id) => FREQS.find((f) => f.id === id)?.label || '';
 export const placeFreqLabel = (id) => PLACE_FREQS.find((f) => f.id === id)?.label || '';
 
-export const daysSince = (t) => Math.floor((Date.now() - t) / 86400000);
+export const daysSince = (t, now = Date.now()) => Math.floor((now - t) / 86400000);
 
 // How many reviews in a row the item was not used, counting back from the latest.
 export function streak(item) {
@@ -77,8 +77,8 @@ export function misplaced(item, place) {
 }
 
 // A review is due a month after the last one, or a month after the first item was added.
-export function reviewDue(items, lastReviewAt) {
+export function reviewDue(items, lastReviewAt, now = Date.now()) {
   if (!items.length) return false;
-  const from = lastReviewAt || Math.min(...items.map((i) => i.createdAt || Date.now()));
-  return daysSince(from) >= REVIEW_EVERY_DAYS;
+  const from = lastReviewAt || Math.min(...items.map((i) => i.createdAt || now));
+  return daysSince(from, now) >= REVIEW_EVERY_DAYS;
 }

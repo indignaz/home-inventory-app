@@ -292,3 +292,12 @@ How to verify:
 - Checked: `node --test` (20 tests) and headless at 390 px: findings 1, 2
   and 10 no longer reproduce; save then restore gives back 60 things and 16
   places.
+
+Package B (December 2026): `tests/logic.test.mjs`, `tests/demo.test.mjs`,
+`tests/emoji.test.mjs` and `scripts/smoke.mjs` added; `daysSince` and
+`reviewDue` take an optional `now`. Icon guesses now match whole words and
+check specific rules first; new rules for kettle, hat, sunglasses, glasses,
+puzzle, toothbrush, sofa, chair and table, plus picture, candle, ring,
+lotion and basket, whose icons were already in the picker. The eight new
+icons were added at the end of the picker. Every demo name now guesses its
+demo icon except "Road bike" (🚲 instead of 🚴, as before).
