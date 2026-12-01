@@ -65,3 +65,23 @@ Then open http://localhost:8650. The server runs hidden; its log is
 - `scripts/serve.py` the local preview server
 - `scripts/make-icons.py` redraws the app icons
 - `restart.ps1` restarts the local preview
+
+## Tests
+
+From the repo root, with Node 22 or newer (nothing to install):
+
+```
+node --test
+```
+
+checks the frequency rules, the demo home and the icon guesses
+(`tests/*.test.mjs`).
+
+```
+node scripts/smoke.mjs
+```
+
+opens every screen at phone size, light and dark, with the demo home loaded,
+and fails on console errors or sideways scrolling. It needs Playwright with
+Chromium; without it, it says so and skips. Add `--shots DIR` to save a
+screenshot of each screen.
