@@ -5,7 +5,7 @@ import {
 } from './logic.js';
 import { EMOJIS, suggestEmoji, roomEmoji } from './emoji.js';
 import { loadDemo, clearAll } from './demo.js';
-import { buildBackup, checkBackup } from './backup.js';
+import { buildBackup, checkBackup, backupDue } from './backup.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -198,7 +198,7 @@ const routes = [
   [/^\/place\/([\w-]+)$/, (m) => viewPlace(m[1]), 'places'],
   [/^\/review$/, () => viewReview(), 'review'],
   [/^\/wasters$/, () => viewWasters(), 'wasters'],
-  [/^\/more$/, () => viewMore(), 'more'],
+  [/^\/more$/, (m, q) => viewMore(q), 'more'],
   [/^\/insurance$/, () => viewInsurance(), 'more'],
 ];
 
@@ -239,7 +239,9 @@ async function refreshTabs() {
 async function viewHome() {
   setHeader('Home Inventory');
   const [items, places] = await load();
-  const [lastReviewAt, demo, gone = []] = await Promise.all([getMeta('lastReviewAt'), getMeta('demo'), getMeta('gone')]);
+  const [lastReviewAt, demo, gone = [], lastBackupAt] = await Promise.all([
+    getMeta('lastReviewAt'), getMeta('demo'), getMeta('gone'), getMeta('lastBackupAt'),
+  ]);
 
   if (!items.length) {
     $view.innerHTML = `
@@ -272,6 +274,7 @@ async function viewHome() {
   const pct = judged ? Math.round((by.active.length / judged) * 100) : 0;
   const wasteValue = sumValue(by.waster);
   const due = reviewDue(items, lastReviewAt);
+  const backupLate = backupDue({ items, lastBackupAt, demo });
 
   let hero;
   if (judged) {
@@ -330,6 +333,13 @@ async function viewHome() {
       <span class="ic">⏰</span>
       <div><strong>Time for a review</strong><p class="small">Your last one was ${plural(daysSince(lastReviewAt), 'day', 'days')} ago. It takes a few minutes.</p></div>
       <span class="pill plain">Start</span>
+    </a>` : ''}
+    ${backupLate ? `<a class="card tint due-card" href="#/more?backup=1">
+      <span class="ic">💾</span>
+      <div><strong>Time for a backup</strong><p class="small">${lastBackupAt
+        ? `Your last one was ${plural(daysSince(lastBackupAt), 'day', 'days')} ago.`
+        : 'No backup saved yet.'} Your inventory is stored only on this device.</p></div>
+      <span class="pill plain">Save</span>
     </a>` : ''}
     <div class="tiles stagger">
       <a class="tile neutral" href="#/items"><b data-count="${items.length}">${items.length}</b><span>${items.length === 1 ? 'thing' : 'things'}</span><em>📦</em></a>
@@ -1076,7 +1086,7 @@ async function viewWasters() {
 
 // ---------- More: insurance list, backup, let-go log, demo ----------
 
-async function viewMore() {
+async function viewMore(q) {
   setHeader('More', '#/home');
   const [items, places] = await load();
   const [lastBackupAt, demo, gone = []] = await Promise.all([getMeta('lastBackupAt'), getMeta('demo'), getMeta('gone')]);
@@ -1100,7 +1110,7 @@ async function viewMore() {
         : '<p class="muted small">Things you let go from the Wasters tab are counted here.</p>'}
     </section>
 
-    <section class="card">
+    <section class="card" id="backupCard">
       <h2>💾 Backup</h2>
       <p class="muted small">Your inventory is stored only on this device. Save a backup file now and then, and keep it somewhere else.</p>
       <p class="small">${lastBackupAt ? `Last backup: ${fmtDate(lastBackupAt)}.` : 'No backup saved yet.'} ${plural(items.length, 'thing', 'things')}, ${plural(places.length, 'place', 'places')}.</p>
@@ -1136,6 +1146,11 @@ async function viewMore() {
     toast('Ready for your own things');
     location.hash = '#/home';
   };
+
+  if (q?.get('backup')) {
+    const card = $('#backupCard');
+    setTimeout(() => card.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 250);
+  }
 
   $('#backup').onclick = async () => {
     const [allItems, allPlaces, photos, goneNow, lastReviewAt] = await Promise.all([
