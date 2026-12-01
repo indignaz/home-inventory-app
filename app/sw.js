@@ -1,6 +1,6 @@
 // Offline support: the whole app is cached on first visit, served from the
 // cache afterwards, and refreshed in the background whenever a network exists.
-const CACHE = 'home-inventory-v2';
+const CACHE = 'home-inventory-v3';
 const SHELL = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const SHELL = [
   'js/logic.js',
   'js/emoji.js',
   'js/demo.js',
+  'js/backup.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',

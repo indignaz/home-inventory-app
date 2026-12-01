@@ -48,6 +48,31 @@ export const db = {
   bulkPut: (store, values) => run(store, 'readwrite', (s) => { values.forEach((v) => s.put(v)); }),
 };
 
+// Restoring a backup: empties items, places, photos and meta, then writes the
+// given rows and meta keys, all in one transaction. If any write fails, nothing
+// changes on the device.
+export function replaceAll({ items = [], places = [], photos = [], meta = {} }) {
+  const stores = ['items', 'places', 'photos', 'meta'];
+  return open().then((d) => new Promise((resolve, reject) => {
+    const t = d.transaction(stores, 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onerror = t.onabort = () => reject(t.error || new Error('The restore was stopped. Nothing was changed.'));
+    try {
+      stores.forEach((s) => t.objectStore(s).clear());
+      items.forEach((v) => t.objectStore('items').put(v));
+      places.forEach((v) => t.objectStore('places').put(v));
+      photos.forEach((v) => t.objectStore('photos').put(v));
+      Object.entries(meta).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) t.objectStore('meta').put({ key, value });
+      });
+    } catch (err) {
+      // A row that cannot be stored throws here; undo the clears too.
+      try { t.abort(); } catch { /* already finished */ }
+      reject(err);
+    }
+  }));
+}
+
 export async function getMeta(key) {
   const row = await db.get('meta', key);
   return row ? row.value : undefined;

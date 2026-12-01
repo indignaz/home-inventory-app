@@ -59,6 +59,8 @@ Then open http://localhost:8650. The server runs hidden; its log is
     review is due, what is in the wrong box)
   - `js/emoji.js` icons guessed from item and room names
   - `js/demo.js` the demo home
+  - `js/backup.js` the backup file, and the checks a file must pass before
+    it is restored
   - `js/app.js` the screens
   - `sw.js` offline support. Add new files to its list when adding them to
     the app.

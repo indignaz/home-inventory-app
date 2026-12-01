@@ -1,10 +1,11 @@
-import { db, getMeta, setMeta, uid } from './db.js';
+import { db, getMeta, setMeta, uid, replaceAll } from './db.js';
 import {
   FREQS, PLACE_FREQS, STATUS, WASTER_STREAK, REVIEW_EVERY_DAYS,
   freqLabel, placeFreqLabel, daysSince, streak, usage, status, overrated, misplaced, reviewDue,
 } from './logic.js';
 import { EMOJIS, suggestEmoji, roomEmoji } from './emoji.js';
 import { loadDemo, clearAll } from './demo.js';
+import { buildBackup, checkBackup } from './backup.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1137,17 +1138,11 @@ async function viewMore() {
   };
 
   $('#backup').onclick = async () => {
-    const data = {
-      app: 'home-inventory',
-      version: 2,
-      exportedAt: Date.now(),
-      items: await db.all('items'),
-      places: await db.all('places'),
-      photos: await db.all('photos'),
-      gone: (await getMeta('gone')) || [],
-      lastReviewAt: (await getMeta('lastReviewAt')) || null,
-    };
-    const name = `home-inventory-${new Date().toISOString().slice(0, 10)}.json`;
+    const [allItems, allPlaces, photos, goneNow, lastReviewAt] = await Promise.all([
+      db.all('items'), db.all('places'), db.all('photos'), getMeta('gone'), getMeta('lastReviewAt'),
+    ]);
+    const data = buildBackup({ items: allItems, places: allPlaces, photos, gone: goneNow || [], lastReviewAt });
+    const name = `home-inventory-${new Date(data.exportedAt).toISOString().slice(0, 10)}.json`;
     const text = JSON.stringify(data);
     const file = new File([text], name, { type: 'application/json' });
     // On a phone, the share sheet lets the file go straight to Drive, Files or email.
@@ -1161,34 +1156,44 @@ async function viewMore() {
     } else {
       download(name, text, 'application/json');
     }
-    await setMeta('lastBackupAt', Date.now());
+    await setMeta('lastBackupAt', data.exportedAt);
     render({ keepScroll: true });
   };
 
   $('#restore').onchange = async (e) => {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
-    let data;
+    let parsed;
     try {
-      data = JSON.parse(await file.text());
-      if (data.app !== 'home-inventory' || !Array.isArray(data.items) || !Array.isArray(data.places)) throw new Error('bad file');
+      parsed = JSON.parse(await file.text());
     } catch {
-      toast('That is not a Home Inventory backup file.');
-      e.target.value = '';
+      parsed = null;
+    }
+    // The whole file is checked before anything on the device is touched.
+    const checked = checkBackup(parsed);
+    if (!checked.ok) {
+      alert(`${checked.reason} Nothing on this device was changed.`);
       return;
     }
+    const data = checked.data;
     const ok = confirm(
-      `Replace everything on this device with the backup from ${fmtDate(data.exportedAt)} (${plural(data.items.length, 'thing', 'things')})? ` +
-      'What is here now is lost.'
+      `Replace everything on this device with ${data.exportedAt ? `the backup from ${fmtDate(data.exportedAt)}` : 'this backup'} ` +
+      `(${plural(data.items.length, 'thing', 'things')}, ${plural(data.places.length, 'place', 'places')})? What is here now is lost.`
     );
-    e.target.value = '';
     if (!ok) return;
-    await clearAll();
-    await db.bulkPut('items', data.items);
-    await db.bulkPut('places', data.places);
-    await db.bulkPut('photos', data.photos || []);
-    await setMeta('gone', data.gone || []);
-    if (data.lastReviewAt) await setMeta('lastReviewAt', data.lastReviewAt);
+    try {
+      await replaceAll({
+        items: data.items,
+        places: data.places,
+        photos: data.photos,
+        meta: { gone: data.gone, lastReviewAt: data.lastReviewAt, lastBackupAt: data.exportedAt },
+      });
+    } catch (err) {
+      console.error(err);
+      alert('The backup could not be restored. Nothing on this device was changed.');
+      return;
+    }
     toast('Backup restored');
     render();
   };
