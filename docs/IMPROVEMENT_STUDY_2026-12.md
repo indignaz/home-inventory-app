@@ -266,3 +266,29 @@ How to verify:
 - Tests use Node's built-in runner with no `package.json`, so nothing is
   installed and nothing changes for the app.
 - Findings 6 to 9 are left for a later round.
+
+## Implemented
+
+### Package A (December 2026)
+
+- `app/js/backup.js` builds the backup object and checks a parsed file as a
+  whole before anything is touched; a bad file is refused with a plain
+  message ("This backup file is damaged: thing 2 ("…") has no valid id.
+  Nothing on this device was changed."). Besides the checks listed above it
+  also refuses: two rows with the same id, unknown guesses or box
+  frequencies, icons containing markup characters, a broken let-go list or
+  dates. It quietly leaves out unknown fields, photos of things not in the
+  file, and a place id that is not in the file (the thing keeps no place).
+- `app/js/db.js` `replaceAll()` empties and refills items, places, photos
+  and meta in one transaction; the last backup date becomes the file's
+  `exportedAt`. The demo flag and an unfinished review are not kept, as
+  before.
+- Image sources, ids, icons and frequency classes are escaped wherever they
+  go into the page.
+- Home shows "Time for a backup" (same card as "Time for a review") for a
+  real inventory with no backup or one 30 days old or more, not in the
+  demo and not before the oldest thing is 7 days old. It opens More at the
+  Backup card.
+- Checked: `node --test` (20 tests) and headless at 390 px: findings 1, 2
+  and 10 no longer reproduce; save then restore gives back 60 things and 16
+  places.
