@@ -31,7 +31,7 @@ const load = () => Promise.all([db.all('items'), db.all('places')]);
 
 const placeText = (place) => (place ? [place.name, place.room].filter(Boolean).join(' · ') : 'No place yet');
 const byRoomThenName = (a, b) => (a.room || '').localeCompare(b.room || '', undefined, { sensitivity: 'base' }) || byName(a, b);
-const fqClass = (id) => (id ? `fq-${id}` : '');
+const fqClass = (id) => (id ? `fq-${esc(id)}` : '');
 const emo = (item) => item.emoji || suggestEmoji(item.name);
 
 let toastTimer;
@@ -49,7 +49,7 @@ const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" 
 
 // Coloured tile with the item's photo or icon. The colour says what the reviews say.
 function avatar(item, size = '') {
-  return `<span class="avatar ${size} s-${status(item)}">${item.thumb ? `<img src="${item.thumb}" alt="">` : emo(item)}</span>`;
+  return `<span class="avatar ${size} s-${status(item)}">${item.thumb ? `<img src="${esc(item.thumb)}" alt="">` : esc(emo(item))}</span>`;
 }
 
 // One bar per review, latest on the right: tall green = used, short red = not used.
@@ -63,7 +63,7 @@ function strip(item, n = 6) {
 
 function itemRow(item, pmap, { sub, right } = {}) {
   const side = right ?? (strip(item) || (item.estimate ? `<span class="pill ${fqClass(item.estimate)}">${freqLabel(item.estimate)}</span>` : ''));
-  return `<a class="row" href="#/item/${item.id}">
+  return `<a class="row" href="#/item/${esc(item.id)}">
     ${avatar(item)}
     <span class="row-main">
       <span class="row-title">${esc(item.name)}</span>
@@ -339,7 +339,7 @@ async function viewHome() {
     ${topWasters.length ? `
       <div class="section-title"><h2>Biggest space wasters</h2><a class="more-link" href="#/wasters">See all</a></div>
       <div class="scroller stagger">${topWasters.map((i) => `
-        <a class="wtile" href="#/item/${i.id}">
+        <a class="wtile" href="#/item/${esc(i.id)}">
           ${avatar(i, 'xl')}
           <strong>${esc(i.name)}</strong>
           <span class="price">${hasValue(i) ? money0(i.value) : `unused ×${streak(i)}`}</span>
@@ -464,7 +464,7 @@ async function viewItemForm(id, q) {
   ${wrongBox ? `<div class="card tint s-cooling small"><strong>In the wrong box</strong><span>${esc(wrongBox)}</span></div>` : ''}`}
   <form class="form" id="f" autocomplete="off">
     <div class="icon-row">
-      <button type="button" class="avatar xl s-new" id="emoBtn" aria-label="Change icon">${emo(item)}</button>
+      <button type="button" class="avatar xl s-new" id="emoBtn" aria-label="Change icon">${esc(emo(item))}</button>
       <label style="flex:1">Name
         <input name="name" type="text" required maxlength="120" value="${esc(item.name)}" placeholder="e.g. Cordless drill">
       </label>
@@ -474,7 +474,7 @@ async function viewItemForm(id, q) {
     <label>Where is it?
       <select name="placeId">
         <option value="">No place yet</option>
-        ${[...places].sort(byRoomThenName).map((p) => `<option value="${p.id}" ${p.id === item.placeId ? 'selected' : ''}>${esc(
+        ${[...places].sort(byRoomThenName).map((p) => `<option value="${esc(p.id)}" ${p.id === item.placeId ? 'selected' : ''}>${esc(
           [p.room, p.name].filter(Boolean).join(' · ') + (p.freq ? ` (${placeFreqLabel(p.freq)})` : '')
         )}</option>`).join('')}
         <option value="__new">New place…</option>
@@ -561,7 +561,7 @@ async function viewItemForm(id, q) {
     const box = $(`.photo-field[data-kind="${kind}"]`);
     const src = photos[kind];
     box.innerHTML = `
-      <div class="photo-preview">${src ? `<img src="${src}" alt="">` : 'None'}</div>
+      <div class="photo-preview">${src ? `<img src="${esc(src)}" alt="">` : 'None'}</div>
       <label class="btn small">${src ? 'Change' : 'Add photo'}<input type="file" accept="image/*" hidden></label>
       ${src ? '<button type="button" class="btn small" data-remove>Remove</button>' : ''}`;
     $('input', box).onchange = async (e) => {
@@ -676,12 +676,12 @@ async function viewPlaces(q) {
       <div class="room-head" data-room="${esc(room)}"><span>${roomEmoji(room)}</span><h2>${esc(room)}</h2><span class="muted small">${plural(total, 'thing', 'things')}</span></div>
       <div class="list">${list.map((p) => {
         const its = (inside.get(p.id) || []).sort(byName);
-        return `<a class="row ${fqClass(p.freq)}" href="#/place/${p.id}">
+        return `<a class="row ${fqClass(p.freq)}" href="#/place/${esc(p.id)}">
           <span class="pbox">${boxIcon}</span>
           <span class="row-main">
             <span class="row-title">${esc(p.name)}</span>
             ${its.length
-              ? `<span class="minis">${its.slice(0, 7).map((i) => `<span>${emo(i)}</span>`).join('')}${its.length > 7 ? `<small>+${its.length - 7}</small>` : ''}</span>`
+              ? `<span class="minis">${its.slice(0, 7).map((i) => `<span>${esc(emo(i))}</span>`).join('')}${its.length > 7 ? `<small>+${its.length - 7}</small>` : ''}</span>`
               : '<span class="row-sub">Empty</span>'}
           </span>
           ${p.freq ? `<span class="pill">${placeFreqLabel(p.freq)}</span>` : ''}
@@ -715,8 +715,8 @@ async function viewPlace(id) {
         <p class="small">For things you use ${placeFreqLabel(place.freq).toLowerCase()}, whatever they are.</p>` : ''}
       ${stack(statusParts(inside))}
       <div class="actions grow">
-        <a class="btn primary" href="#/item/new?place=${id}">Add here</a>
-        <a class="btn" href="#/place/${id}/edit">Edit place</a>
+        <a class="btn primary" href="#/item/new?place=${esc(id)}">Add here</a>
+        <a class="btn" href="#/place/${esc(id)}/edit">Edit place</a>
       </div>
     </section>
     ${inside.length
@@ -870,10 +870,10 @@ async function viewReview() {
       <section class="card form">
         <h3>Used, but stored as "rarely"</h3>
         <p class="muted small">Move them somewhere handier?</p>
-        ${stillWrong.map((i) => `<label>${emo(i)} ${esc(i.name)}
-          <select data-move="${i.id}">
+        ${stillWrong.map((i) => `<label>${esc(emo(i))} ${esc(i.name)}
+          <select data-move="${esc(i.id)}">
             <option value="">Leave in ${esc(pmap.get(i.placeId).name)}</option>
-            ${others.filter((p) => p.id !== i.placeId).map((p) => `<option value="${p.id}">${esc(
+            ${others.filter((p) => p.id !== i.placeId).map((p) => `<option value="${esc(p.id)}">${esc(
               [p.room, p.name].filter(Boolean).join(' · ') + (p.freq ? ` (${placeFreqLabel(p.freq)})` : '')
             )}</option>`).join('')}
           </select></label>`).join('')}
@@ -923,7 +923,7 @@ async function viewReview() {
       <h2>${esc(place ? place.name : 'No place yet')}</h2>
       <p class="question">Tap what you used ${since}.</p>
       <div class="pick stagger">
-        ${group.map((i) => `<button type="button" data-id="${i.id}" class="${draft.answers[i.id] ? 'on' : ''}" aria-pressed="${!!draft.answers[i.id]}"><span>${emo(i)}</span>${esc(i.name)}</button>`).join('')}
+        ${group.map((i) => `<button type="button" data-id="${esc(i.id)}" class="${draft.answers[i.id] ? 'on' : ''}" aria-pressed="${!!draft.answers[i.id]}"><span>${esc(emo(i))}</span>${esc(i.name)}</button>`).join('')}
       </div>
       <button class="btn" id="next"></button>
     </section>
@@ -993,8 +993,8 @@ async function viewWasters() {
     <section class="whero ${wasters.length ? '' : 'clean'}">${heroHtml()}</section>
     <div class="stagger" id="wlist" style="display:flex;flex-direction:column;gap:14px">
       ${wasters.map((i) => `
-      <article class="wcard" data-id="${i.id}">
-        <a class="wcard-main" href="#/item/${i.id}">
+      <article class="wcard" data-id="${esc(i.id)}">
+        <a class="wcard-main" href="#/item/${esc(i.id)}">
           ${avatar(i)}
           <span class="row-main"><span class="row-title">${esc(i.name)}</span><span class="row-sub">${esc(placeText(pmap.get(i.placeId)))}</span></span>
           ${strip(i)}
@@ -1094,7 +1094,7 @@ async function viewMore() {
         <p><strong style="font-size:1.6rem">${gone.length}</strong> <span class="muted">${gone.length === 1 ? 'thing' : 'things'}${
           gone.some((g) => g.how === 'sold' && g.value) ? `, ${money0(gone.filter((g) => g.how === 'sold').reduce((s, g) => s + (g.value || 0), 0))} worth sold` : ''}</span></p>
         <div class="stagger" style="display:flex;flex-direction:column;gap:8px">
-          ${[...gone].reverse().slice(0, 8).map((g) => `<div class="gone-row"><span>${g.emoji || '📦'}</span><p>${esc(g.name)}</p><span class="muted small">${HOW[g.how]?.[1] || ''} · ${fmtDate(g.d)}</span></div>`).join('')}
+          ${[...gone].reverse().slice(0, 8).map((g) => `<div class="gone-row"><span>${esc(g.emoji || '📦')}</span><p>${esc(g.name)}</p><span class="muted small">${HOW[g.how]?.[1] || ''} · ${fmtDate(g.d)}</span></div>`).join('')}
         </div>`
         : '<p class="muted small">Things you let go from the Wasters tab are counted here.</p>'}
     </section>
@@ -1224,8 +1224,8 @@ async function viewInsurance() {
         const ph = photos.get(i.id) || {};
         return `<div class="ins">
           <div class="ins-photos">
-            ${ph.photo ? `<img src="${ph.photo}" alt="Photo of ${esc(i.name)}">` : avatar(i)}
-            ${ph.receipt ? `<img src="${ph.receipt}" alt="Receipt for ${esc(i.name)}">` : ''}
+            ${ph.photo ? `<img src="${esc(ph.photo)}" alt="Photo of ${esc(i.name)}">` : avatar(i)}
+            ${ph.receipt ? `<img src="${esc(ph.receipt)}" alt="Receipt for ${esc(i.name)}">` : ''}
           </div>
           <div class="ins-body">
             <h3>${esc(i.name)}</h3>
